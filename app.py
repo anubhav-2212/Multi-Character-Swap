@@ -1,0 +1,262 @@
+"""Local upload interface for the character-swap pipeline."""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import time
+from io import BytesIO
+from pathlib import Path
+
+import gradio as gr
+from PIL import Image
+
+from automap import auto_map
+from swap import render
+
+
+PROJECT = Path(__file__).resolve().parent
+SAMPLE = PROJECT / "sample"
+
+ASPECT_OPTIONS = {
+    "Original ratio (HD)": (False, "fit"),
+    "Vertical 9:16 — Full width (1080×1920 blur bg)": (True, "hd-blur"),
+    "Vertical 9:16 — Fill crop (1080×1920)": (True, "crop"),
+    "Vertical 9:16 — Compact (720×1280)": (True, "fit"),
+}
+
+
+def parse_intervals(value):
+    intervals = []
+    for field in value.split(","):
+        if not field.strip():
+            continue
+        try:
+            start, end = field.split("-")
+            intervals.append([float(start), float(end)])
+        except ValueError as error:
+            raise ValueError("Enter speaking intervals like 0.5-2, 3-4.5.") from error
+    return intervals
+
+
+def preview_frame(video, frame):
+    if not video:
+        raise gr.Error("Upload a source video first.")
+    if frame is None or frame < 0:
+        raise gr.Error("Enter a frame number starting from 0.")
+    try:
+        result = subprocess.run([
+            "ffmpeg", "-nostdin", "-v", "error", "-i", video,
+            "-vf", f"select=eq(n\\,{int(frame)}),scale=960:-2:force_original_aspect_ratio=decrease",
+            "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-",
+        ], capture_output=True, check=True)
+        if result.stdout:
+            with Image.open(BytesIO(result.stdout)) as image:
+                return image.copy()
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise gr.Error("Could not read a frame from this video.") from error
+    raise gr.Error("This frame is outside the video. Try a smaller number.")
+
+
+def load_sample():
+    cast = json.loads((SAMPLE / "cast.json").read_text(encoding="utf-8"))["cast"]
+    fields = []
+    for person in cast:
+        intervals = ", ".join(f"{start}-{end}" for start, end in person["speaks"])
+        fields.extend([
+            str(SAMPLE / person["reference"]), person["anchor_frame"],
+            person["face_position"], intervals,
+        ])
+    fields.extend([None, 0, 3, "", None, 0, 4, ""])
+    return str(SAMPLE / "source.mp4"), 3, "Original ratio (HD)", *fields
+
+
+PROVIDER_OPTIONS = {
+    "CoreML — fast (Apple GPU + Neural Engine)": "coreml",
+    "CPU — slow (fallback)": "cpu",
+}
+
+
+def build_app(facefusion, provider, threads, results_directory):
+    def swap_video(video, cast_size, aspect_choice, mode, speed_choice, *fields, progress=gr.Progress()):
+        chosen_provider = PROVIDER_OPTIONS.get(speed_choice, provider)
+        if not video:
+            raise gr.Error("Upload a source video.")
+        job_root = Path(tempfile.mkdtemp(prefix="swap-", dir=results_directory))
+        try:
+            cast = []
+            for index in range(int(cast_size)):
+                reference, anchor_frame, face_position, speaking = fields[index * 4:index * 4 + 4]
+                name = f"Person {index + 1}"
+                if not reference:
+                    raise ValueError(f"{name}: upload a reference image.")
+                if anchor_frame is None or face_position is None:
+                    raise ValueError(f"{name}: enter an anchor frame and face position.")
+                cast.append({
+                    "name": name,
+                    "reference": str(Path(reference).resolve()),
+                    "anchor_frame": int(anchor_frame),
+                    "face_position": int(face_position),
+                    "speaks": parse_intervals(speaking),
+                })
+
+            source = Path(video).resolve()
+            manifest = job_root / "cast.json"
+            manifest.write_text(json.dumps({"cast": cast}), encoding="utf-8")
+            draft = mode == "Fast draft"
+            fast_full = mode.startswith("Full speed")
+            vertical, vertical_mode = ASPECT_OPTIONS.get(aspect_choice, (False, "fit"))
+            filename = "swapped-draft" if draft else ("swapped-fast" if fast_full else "swapped")
+            output = job_root / f"{filename}{source.suffix.lower()}"
+            progress(0, desc="Starting render…")
+            def on_progress(processed, total, elapsed):
+                fraction = min(0.99, processed / max(1, total))
+                eta = (elapsed / fraction - elapsed) if fraction > 0.02 else 0
+                progress(fraction, desc=(
+                    f"Rendering {fraction * 100:.0f}% "
+                    f"({processed}/{total} frames) · "
+                    f"{elapsed / 60:.1f} min elapsed"
+                    + (f" · ~{eta / 60:.1f} min left" if eta else "")))
+            render(argparse.Namespace(
+                video=source, cast=manifest, output=output, facefusion=facefusion,
+                provider=chosen_provider, threads=threads, vertical=vertical,
+                vertical_mode=vertical_mode, quality="fast" if (draft or fast_full) else "hd",
+                draft=draft, check=False,
+            ), progress_callback=on_progress)
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            shutil.rmtree(job_root, ignore_errors=True)
+            if isinstance(error, subprocess.CalledProcessError):
+                raise gr.Error("A render step failed. Check the Terminal output for details.") from error
+            raise gr.Error(str(error)) from error
+
+        report = output.with_suffix(".report.json")
+        details = json.loads(report.read_text(encoding="utf-8"))
+        elapsed = details["elapsed_seconds"]
+        return str(output), str(report), (
+            f"{mode} rendered in {elapsed:.1f} seconds using {chosen_provider.upper()}. "
+            "Original audio verified."
+        )
+
+    def auto_fill(video, cast_size):
+        if not video:
+            raise gr.Error("Upload a source video first, then auto-fill.")
+        try:
+            mapped = auto_map(video, int(cast_size), facefusion)
+        except ValueError as error:
+            raise gr.Error(str(error)) from error
+        updates = []
+        for index in range(5):
+            if index < len(mapped):
+                person = mapped[index]
+                intervals = ", ".join(f"{a}-{b}" for a, b in person["speaks"])
+                updates.extend([person["anchor_frame"], person["face_position"], intervals])
+            else:
+                updates.extend([gr.update(), gr.update(), gr.update()])
+        return updates
+
+    with gr.Blocks(title="Character Swap", theme=gr.themes.Base(primary_hue="orange"),
+                   css=(PROJECT / "studio.css").read_text(encoding="utf-8"),
+                   analytics_enabled=False, delete_cache=(3600, 86400)) as app:
+        gr.Markdown("# Character Swap Studio", elem_id="studio-title")
+        sample = gr.Button("Load sample")
+        gr.Markdown("Upload the original video with sound. The reference uploads are photos of the replacement faces.")
+        with gr.Row(elem_id="source-panel"):
+            video = gr.File(label="Source video", file_types=[".mp4", ".mov"])
+            with gr.Column():
+                cast_size = gr.Radio([3, 4, 5], value=3, label="People to swap")
+                aspect_choice = gr.Dropdown(
+                    list(ASPECT_OPTIONS), value="Original ratio (HD)", label="Output aspect ratio",
+                )
+                mode = gr.Radio(
+                    ["Fast draft", "Full speed (recommended)", "Full quality"], value="Full speed (recommended)", label="Render mode",
+                    info="Draft = 8fps check. Full speed = full fps/resolution, light models, much faster. Full quality = 512px swap + LivePortrait + GFPGAN, very slow locally.",
+                )
+                speed = gr.Radio(
+                    list(PROVIDER_OPTIONS),
+                    value="CoreML — fast (Apple GPU + Neural Engine)",
+                    label="Render speed",
+                    info="CoreML uses this Mac's GPU and Neural Engine and is usually much faster than CPU. "
+                         "If a render fails on CoreML, switch to CPU and try again.",
+                )
+
+        with gr.Accordion("Preview a frame for mapping", open=False):
+            with gr.Row():
+                preview_number = gr.Number(label="Frame to preview", value=0, minimum=0, precision=0)
+                preview_button = gr.Button("Show frame")
+            frame_image = gr.Image(label="Source frame", interactive=False, height=320)
+        preview_button.click(preview_frame, inputs=[video, preview_number],
+                             outputs=frame_image, api_name="preview_frame")
+
+        gr.Markdown(
+            "Choose a frame where each person is clearly visible. Frame numbers and face "
+            "positions start at **0**, and faces are counted from left to right. "
+            "Enter speaking intervals in seconds, such as `0.5-2, 3-4.5`. "
+            "Leave the field blank for a silent person."
+        )
+
+        gr.Markdown("## Cast mapping")
+        rows = []
+        fields = []
+        for index in range(5):
+            with gr.Group(visible=index < 3) as row:
+                with gr.Row():
+                    fields.append(gr.File(label=f"Person {index + 1} reference", file_types=["image"]))
+                    fields.append(gr.Number(label="Anchor frame", value=0, minimum=0, precision=0))
+                    fields.append(gr.Number(label="Face position", value=index, minimum=0, precision=0))
+                    fields.append(gr.Textbox(label="Speaking intervals", placeholder="0.5-2, 3-4.5"))
+            rows.append(row)
+        cast_size.change(
+            lambda size: [gr.Group(visible=index < size) for index in range(3, 5)],
+            inputs=cast_size, outputs=rows[3:], queue=False, api_name=False,
+        )
+
+        auto_button = gr.Button("Auto-fill anchors + speaking", variant="secondary")
+        auto_outputs = []
+        for index in range(5):
+            auto_outputs.extend(fields[index * 4 + 1:index * 4 + 4])
+        auto_button.click(auto_fill, inputs=[video, cast_size],
+                          outputs=auto_outputs, api_name="auto_fill")
+        sample.click(load_sample, outputs=[video, cast_size, aspect_choice, *fields],
+                     api_name="load_sample")
+        gr.Markdown("## Export")
+        submit = gr.Button("Render video", variant="primary")
+        status = gr.Textbox(label="Render status", interactive=False)
+        with gr.Row():
+            result = gr.File(label="Download swapped video")
+            report = gr.File(label="Download render report")
+        submit.click(
+            swap_video, inputs=[video, cast_size, aspect_choice, mode, speed, *fields],
+            outputs=[result, report, status], api_name="render", concurrency_limit=1,
+        )
+    return app
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--facefusion", required=True, type=Path)
+    parser.add_argument("--provider", choices=["cpu", "coreml", "cuda"], default="cpu")
+    parser.add_argument("--threads", type=int, choices=range(1, 9), default=2, metavar="1–8")
+    parser.add_argument("--port", type=int, default=7860)
+    parser.add_argument("--output-dir", type=Path, default=PROJECT / "renders")
+    parser.add_argument("--share", action="store_true", help="Create a temporary reviewer link.")
+    args = parser.parse_args()
+    password = os.environ.get("CHARACTER_SWAP_REVIEW_PASSWORD")
+    if args.share and not password:
+        parser.error("--share requires CHARACTER_SWAP_REVIEW_PASSWORD.")
+    if not (args.facefusion / "facefusion.py").is_file():
+        parser.error("--facefusion must point to the FaceFusion 3.10.1 checkout.")
+    for program in ("ffmpeg", "ffprobe"):
+        if not shutil.which(program):
+            parser.error(f"{program} must be on PATH.")
+    directory = args.output_dir.resolve()
+    directory.mkdir(parents=True, exist_ok=True)
+    app = build_app(args.facefusion.resolve(), args.provider, args.threads, directory)
+    app.queue().launch(server_name="127.0.0.1", server_port=args.port, share=args.share,
+                       auth=("reviewer", password) if args.share else None,
+                       allowed_paths=[str(directory), str(SAMPLE)])
+
+
+if __name__ == "__main__":
+    main()

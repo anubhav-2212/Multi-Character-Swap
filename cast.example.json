@@ -1,0 +1,9 @@
+{
+  "match_threshold": 0.28,
+  "tracker_score": 0.2,
+  "cast": [
+    {"name": "Left", "anchor_frame": 0, "face_position": 0, "reference": "references/left.jpg", "speaks": [[0.5, 5.2]]},
+    {"name": "Center", "anchor_frame": 0, "face_position": 1, "reference": "references/center.jpg", "speaks": [[6.1, 11.7]]},
+    {"name": "Right", "anchor_frame": 0, "face_position": 2, "reference": "references/right.jpg", "speaks": [[12.2, 18.5]]}
+  ]
+}

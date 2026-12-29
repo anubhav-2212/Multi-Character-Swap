@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Character Swap Studio — Multi-Character Video Face Swap with Lip Sync</title>
+<style>body{margin:0;font-family:system-ui;background:#0b0b12;color:#eee;overflow-x:hidden}
+#bg{position:fixed;inset:0;z-index:0}main{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:8vh 24px}
+h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.05} .accent{color:#8ab4ff}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:20px;margin:16px 0;backdrop-filter:blur(8px)}
+button{background:#8ab4ff;border:0;padding:12px 22px;border-radius:10px;font-weight:600;cursor:pointer}
+input{display:block;width:100%;margin:8px 0;padding:11px;border-radius:8px;border:1px solid #444;background:#15151f;color:#eee}
+small{color:#aaa}</style></head><body><canvas id="bg"></canvas><main>
+<p class="accent">AI-GENERATED OUTPUT · IDENTITY-TRANSFER TESTING ONLY</p>
+<h1>Character Swap <span class="accent">Studio</span></h1>
+<p>Swap 3–5 characters in a Hindi video clip, preserve motion, background and original audio, and lip-sync every speaker to the original dialogue. Built with FaceFusion, HyperSwap and EDTalk.</p>
+<div class="card"><h2>How it works</h2><p>1. Upload a 15–30s clip with 3–5 people<br>2. Add one reference portrait per character<br>3. Auto-fill anchors and speaking intervals<br>4. Render — faces swapped, lips synced, audio untouched</p></div>
+<div class="card"><h2>Demo access</h2><input id="email" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password">
+<button onclick="login()">Log in / Register</button> <small id="msg"></small>
+<p><small>Demo login only — accounts are stored in your browser for this showcase page. The render engine runs locally / on GPU; see the GitHub repo for the runnable app.</small></p></div>
+<div class="card"><h2>Results</h2><p>5 Hindi demo videos (9:16, ≥720p) with source clips and reference images are in the submission Drive folder. Code, CLI, Gradio UI and Colab notebook are in the GitHub repository.</p></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const c=document.getElementById('bg'),r=new THREE.WebGLRenderer({canvas:c,alpha:true}),s=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,100);cam.position.z=8;
+const geo=new THREE.IcosahedronGeometry(2.4,1),mat=new THREE.MeshStandardMaterial({color:0x4466ff,wireframe:true}),m=new THREE.Mesh(geo,mat);m.position.x=2.6;s.add(m);
+const pts=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(Array.from({length:900},()=> (Math.random()-.5)*30)),3)),new THREE.PointsMaterial({color:0x8ab4ff,size:.05}));s.add(pts);
+s.add(new THREE.PointLight(0xffffff,1.2,50).translateX(5).translateY(5));
+function resize(){r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+(function anim(t){requestAnimationFrame(anim);m.rotation.x=t*.0004+my;m.rotation.y=t*.0006+mx*2;pts.rotation.y=t*.00005;r.render(s,cam)})(0);
+function login(){const e=document.getElementById('email').value,p=document.getElementById('pw').value,msg=document.getElementById('msg');
+if(!e.includes('@')||p.length<6){msg.textContent='Enter a valid email and a 6+ character password.';return}
+const users=JSON.parse(localStorage.getItem('cs_users')||'{}');
+if(users[e]&&users[e]!==p){msg.textContent='Wrong password for this demo account.';return}
+users[e]=p;localStorage.setItem('cs_users',JSON.stringify(users));msg.textContent='Welcome, '+e+' — demo access granted.';}
+</script></body></html>

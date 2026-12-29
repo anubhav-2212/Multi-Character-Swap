@@ -1,0 +1,37 @@
+body, .gradio-container {
+    background: #f6f3ee !important;
+}
+.gradio-container {
+    color-scheme: light;
+    --body-background-fill: #f6f3ee;
+    --body-text-color: #242627;
+    --body-text-color-subdued: #575955;
+    --background-fill-primary: #ffffff;
+    --background-fill-secondary: #f1ede7;
+    --block-background-fill: #ffffff;
+    --block-border-color: #ded8cf;
+    --block-label-text-color: #292a27;
+    --input-background-fill: #fbf9f5;
+    --input-border-color: #c8c1b7;
+    --input-text-color: #242627;
+    --button-secondary-background-fill: #eee8de;
+    --button-secondary-text-color: #242627;
+    --button-primary-background-fill: #f5a760;
+    --button-primary-text-color: #20170f;
+    max-width: 1240px !important;
+    padding: clamp(16px, 3vw, 36px) !important;
+}
+#studio-title {
+    border-bottom: 1px solid #ded8cf;
+    padding-bottom: 14px;
+}
+#studio-title h1 {
+    color: #804017;
+    letter-spacing: -0.035em;
+}
+#source-panel {
+    border: 1px solid #ded8cf;
+    background: #ffffff;
+    padding: 14px;
+    border-radius: 12px;
+}
