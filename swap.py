@@ -1,6 +1,7 @@
 """Run a cast swap and preserve the source audio bitstream."""
 
 import argparse
+from contextvars import copy_context
 import json
 import math
 import shutil
@@ -157,21 +158,19 @@ def run_with_progress(command, *, cwd, progress_file, total_frames, callback, st
     """Run backend, polling its progress JSON; callback(processed,total,elapsed)."""
     process = subprocess.Popen([str(item) for item in command], cwd=cwd)
     def poll():
-        last = -1
+        processed = 0
         while process.poll() is None:
             try:
                 processed = int(json.loads(
                     Path(progress_file).read_text(encoding="utf-8"))["processed_frames"])
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+            try:
+                callback(processed, total_frames, time.monotonic() - started)
             except Exception:
-                processed = last
-            if processed != last and processed >= 0:
-                last = processed
-                try:
-                    callback(processed, total_frames, time.monotonic() - started)
-                except Exception:
-                    pass
-            time.sleep(0.5)
-    thread = threading.Thread(target=poll, daemon=True)
+                pass
+            time.sleep(1)
+    thread = threading.Thread(target=copy_context().run, args=(poll,), daemon=True)
     thread.start()
     return_code = process.wait()
     thread.join(timeout=2)
@@ -268,6 +267,8 @@ def render(args, progress_callback=None):
                               progress_file=progress_file,
                               total_frames=plan["total_frames"],
                               callback=progress_callback, started=started)
+        if progress_callback is not None:
+            progress_callback(plan["total_frames"], plan["total_frames"], time.monotonic() - started)
         counts = json.loads(tracking.read_text(encoding="utf-8"))
         for person, diagnostic in zip(plan["cast"], counts["cast"]):
             if not diagnostic["matched_frames"] or (person["speaks"] and not diagnostic["lip_sync_frames"]):

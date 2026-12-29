@@ -86,13 +86,9 @@ def build_app(facefusion, provider, threads, results_directory, sample_dir=SAMPL
         if not (sample_dir / "source.mp4").is_file() or not (sample_dir / "cast.json").is_file():
             raise gr.Error("Sample files are missing. Upload your own video or start the app with --sample-dir.")
         video, size, ratio, *fields = load_sample(sample_dir)
-        output = sample_dir / "output.mp4"
-        report = sample_dir / "output.report.json"
-        status = "Saved sample output loaded. Use Render video to generate a new result." if output.is_file() else ""
         return (video, size, ratio, *fields,
                 *(gr.update(visible=index < size) for index in range(3, 5)),
-                str(output) if output.is_file() else None,
-                str(report) if report.is_file() else None, status)
+                None, None, "Sample inputs loaded. Select Render video to generate the output.")
 
     def swap_video(video, cast_size, aspect_choice, mode, speed_choice, *fields, progress=gr.Progress()):
         chosen_provider = PROVIDER_OPTIONS.get(speed_choice, provider)
@@ -126,13 +122,19 @@ def build_app(facefusion, provider, threads, results_directory, sample_dir=SAMPL
             output = job_root / f"{filename}{source.suffix.lower()}"
             progress(0, desc="Starting render…")
             def on_progress(processed, total, elapsed):
-                fraction = min(0.99, processed / max(1, total))
-                eta = (elapsed / fraction - elapsed) if fraction > 0.02 else 0
-                progress(fraction, desc=(
-                    f"Rendering {fraction * 100:.0f}% "
-                    f"({processed}/{total} frames) · "
-                    f"{elapsed / 60:.1f} min elapsed"
-                    + (f" · ~{eta / 60:.1f} min left" if eta else "")))
+                fraction = processed / max(1, total)
+                if processed >= total:
+                    desc = f"Finalizing video and checking audio · {elapsed:.0f}s elapsed"
+                elif fraction >= 0.05:
+                    estimated_total = round(elapsed / fraction)
+                    desc = (f"Rendering {processed}/{total} frames · "
+                            f"{elapsed:.0f}s / ~{estimated_total}s estimated")
+                else:
+                    desc = (f"Preparing render · {elapsed:.0f}s elapsed · estimating total"
+                            if not processed else f"Rendering {processed}/{total} frames · "
+                            f"{elapsed:.0f}s elapsed · estimating total")
+                progress(min(0.99, fraction), desc=desc)
+
             render(argparse.Namespace(
                 video=source, cast=manifest, output=output, facefusion=facefusion,
                 provider=chosen_provider, threads=threads, vertical=vertical,
@@ -177,7 +179,7 @@ def build_app(facefusion, provider, threads, results_directory, sample_dir=SAMPL
         sample = gr.Button("Load sample")
         gr.Markdown("Upload the original video with sound. The reference uploads are photos of the replacement faces.")
         with gr.Row(elem_id="source-panel"):
-            video = gr.File(label="Source video", file_types=[".mp4", ".mov"])
+            video = gr.File(label="Source video", file_types=[".mp4", ".mov"], elem_classes="studio-file")
             with gr.Column():
                 cast_size = gr.Radio([3, 4, 5], value=3, label="People to swap")
                 aspect_choice = gr.Dropdown(
@@ -226,7 +228,7 @@ def build_app(facefusion, provider, threads, results_directory, sample_dir=SAMPL
         for index in range(5):
             with gr.Group(visible=index < 3) as row:
                 with gr.Row():
-                    fields.append(gr.File(label=f"Person {index + 1} reference", file_types=["image"]))
+                    fields.append(gr.File(label=f"Person {index + 1} reference", file_types=["image"], elem_classes="studio-file"))
                     fields.append(gr.Number(label="Anchor frame (clearest frame of this person)", value=0, minimum=0, precision=0))
                     fields.append(gr.Number(label="Face position (0 = leftmost in that frame)", value=index, minimum=0, precision=0))
                     fields.append(gr.Textbox(label="Speaking intervals in seconds (blank = silent)", placeholder="0.5-2, 3-4.5"))
@@ -246,11 +248,12 @@ def build_app(facefusion, provider, threads, results_directory, sample_dir=SAMPL
         submit = gr.Button("Render video", variant="primary")
         status = gr.Textbox(label="Render status", interactive=False)
         with gr.Row():
-            result = gr.File(label="Download swapped video")
-            report = gr.File(label="Download render report")
+            result = gr.File(label="Download swapped video", elem_classes="studio-file")
+            report = gr.File(label="Download render report", elem_classes="studio-file")
         sample.click(show_sample, outputs=[video, cast_size, aspect_choice, *fields, *rows[3:],
                                            result, report, status], api_name="load_sample")
-        submit.click(
+        submit.click(lambda: (None, None, "Waiting to render…"),
+                     outputs=[result, report, status], queue=False, api_name=False).then(
             swap_video, inputs=[video, cast_size, aspect_choice, mode, speed, *fields],
             outputs=[result, report, status], api_name="render", concurrency_limit=1,
         )

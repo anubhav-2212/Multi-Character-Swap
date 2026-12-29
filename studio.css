@@ -68,3 +68,20 @@ button.secondary, .gradio-container button.secondary {
     border-radius: 12px;
     backdrop-filter: blur(8px);
 }
+
+/* File controls contain both links and buttons in Gradio. */
+.gradio-container .studio-file [data-testid="block-label"] *,
+.gradio-container .studio-file label span *,
+.gradio-container .studio-file table td,
+.gradio-container .studio-file table td *,
+.gradio-container .studio-file a,
+.gradio-container .studio-file a * {
+    color: #fff !important;
+}
+.gradio-container .studio-file table td,
+.gradio-container .studio-file a {
+    background-color: #24243a !important;
+}
+.gradio-container .studio-file svg {
+    color: inherit;
+}
