@@ -190,10 +190,21 @@ def build_app(facefusion, provider, threads, results_directory):
                              outputs=frame_image, api_name="preview_frame")
 
         gr.Markdown(
-            "Choose a frame where each person is clearly visible. Frame numbers and face "
-            "positions start at **0**, and faces are counted from left to right. "
-            "Enter speaking intervals in seconds, such as `0.5-2, 3-4.5`. "
-            "Leave the field blank for a silent person."
+            "### How to fill the cast (no AI needed)\n"
+            "**Easiest:** upload the video, choose how many people to swap, upload one "
+            "reference photo per person **in left-to-right order**, then press "
+            "**Auto-fill anchors + speaking**. The app finds each person, picks the "
+            "clearest frame for them, and estimates when they speak.\n\n"
+            "The three values per person, if you ever fill them by hand:\n"
+            "- **Anchor frame** — one frame number where this person is clearly "
+            "visible, face large and facing the camera. Use *Frame to preview* above "
+            "to look at frames. It tells the app *who this person is*. "
+            "Example: at 25fps, frame 250 is the 10-second mark.\n"
+            "- **Face position** — in that anchor frame, count faces from the left, "
+            "starting at 0. Leftmost face = 0, next = 1, and so on.\n"
+            "- **Speaking intervals** — the seconds when this person talks, like "
+            "`0.5-2, 3-4.5`. Lip sync runs only in these seconds. "
+            "Leave blank for a person who never speaks."
         )
 
         gr.Markdown("## Cast mapping")
@@ -203,9 +214,9 @@ def build_app(facefusion, provider, threads, results_directory):
             with gr.Group(visible=index < 3) as row:
                 with gr.Row():
                     fields.append(gr.File(label=f"Person {index + 1} reference", file_types=["image"]))
-                    fields.append(gr.Number(label="Anchor frame", value=0, minimum=0, precision=0))
-                    fields.append(gr.Number(label="Face position", value=index, minimum=0, precision=0))
-                    fields.append(gr.Textbox(label="Speaking intervals", placeholder="0.5-2, 3-4.5"))
+                    fields.append(gr.Number(label="Anchor frame (clearest frame of this person)", value=0, minimum=0, precision=0))
+                    fields.append(gr.Number(label="Face position (0 = leftmost in that frame)", value=index, minimum=0, precision=0))
+                    fields.append(gr.Textbox(label="Speaking intervals in seconds (blank = silent)", placeholder="0.5-2, 3-4.5"))
             rows.append(row)
         cast_size.change(
             lambda size: [gr.Group(visible=index < size) for index in range(3, 5)],
