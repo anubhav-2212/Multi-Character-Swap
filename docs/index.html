@@ -10,6 +10,8 @@ input{display:block;width:100%;margin:8px 0;padding:11px;border-radius:8px;borde
 small{color:#aaa}
 .sample-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
 .sample-grid figure{margin:0}
+.sample-grid{margin-top:16px}
+summary.primary-link{cursor:pointer}
 .sample-grid video{display:block;width:100%;background:#10101a;border-radius:10px}
 .sample-grid figcaption{margin-bottom:8px;font-weight:600}
 #hosted-demo{scroll-margin-top:24px}
@@ -32,15 +34,19 @@ small{color:#aaa}
 </div>
 <div class="card" id="hosted-demo">
 <h2>Hosted demo</h2>
-<p>This two-second synthetic sample is a completed app render. Both silent previews play directly from this site.</p>
+<p>This page has no cloud GPU backend. Load the saved sample to see a completed swap.</p>
+<details>
+<summary class="primary-link">Load sample</summary>
+<p>Both silent previews are two seconds long and play directly from this site.</p>
 <div class="sample-grid">
 <figure><figcaption>Original synthetic source</figcaption><video controls playsinline preload="metadata" aria-label="Original synthetic source"><source src="demo-media/source.mp4" type="video/mp4"></video></figure>
 <figure><figcaption>AI-generated swapped output</figcaption><video controls playsinline preload="metadata" aria-label="AI-generated swapped output"><source src="demo-media/swapped.mp4" type="video/mp4"></video></figure>
 </div>
+</details>
 <h3>Live Panchayat render</h3>
 <p>The interactive renderer is available when the host Mac is online. Sign in with your reviewer details, then use <b>Load sample</b> and <b>Render video</b>.</p>
 <p><a class="primary-link" href="https://3ecf605e8c014d23ee.gradio.live/">Open live renderer</a></p>
-<p><a href="https://github.com/anubhav-2212/Multi-Character-Swap#run-on-your-own-laptop">Run on your own laptop</a> · <a href="https://github.com/anubhav-2212/Multi-Character-Swap#run-on-a-rented-gpu-optional">Run on a rented GPU (optional, paid)</a></p>
+<p><a href="https://github.com/anubhav-2212/Multi-Character-Swap#run-on-your-own-laptop">Run on your own laptop</a> · <a href="https://github.com/anubhav-2212/Multi-Character-Swap#run-on-a-rented-gpu-optional">Rent a cloud GPU and run the app (optional, paid)</a></p>
 </div>
 <div class="card"><h2>Code &amp; results</h2><p><a href="https://github.com/anubhav-2212/Multi-Character-Swap">GitHub repository</a> — pipeline, Gradio UI, CLI, Colab notebook and tests.</p><p>5 Hindi demo videos (9:16, ≥720p) with source clips and reference images are in the submission Drive folder. Code, CLI, Gradio UI and Colab notebook are in the GitHub repository.</p></div>
 </main>
