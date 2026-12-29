@@ -16,9 +16,18 @@ small{color:#aaa}</style></head><body><canvas id="bg"></canvas><main>
 <div class="card"><div class="step">03</div><h3>Swap + lip sync</h3><p>HyperSwap replaces identities frame by frame; EDTalk syncs lips to the original audio. Temporal hysteresis stops the original face flashing on head turns.</p></div>
 <div class="card"><div class="step">04</div><h3>Download</h3><p>Same duration, 1080×1920, original audio preserved, AI-generated label and a JSON render report.</p></div>
 </div>
-<div class="card"><h2>Demo access</h2><input id="email" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password">
-<button onclick="login()">Log in / Register</button> <small id="msg"></small>
-<p><small>Demo login only — accounts are stored in your browser for this showcase page. The render engine runs locally / on GPU; see the GitHub repo for the runnable app.</small></p></div>
+<div class="card"><h2>Start swapping</h2>
+<p>The render engine runs on <b>your own laptop GPU</b> (Apple CoreML on Mac, CUDA on Windows/Linux) — free, private, and far faster than any free cloud tier. No account needed.</p>
+<button onclick="document.getElementById('steps').style.display='block';this.style.display='none'">Get started with character swapping</button>
+<div id="steps" style="display:none">
+<p><b>1.</b> Get the code: <a href="https://github.com/anubhav-2212/Multi-Character-Swap">github.com/anubhav-2212/Multi-Character-Swap</a></p>
+<p><b>2.</b> Start the local app on your laptop:</p>
+<p><code style="background:#15151f;padding:8px 12px;border-radius:8px;display:block">python app.py --provider coreml --port 7862</code></p>
+<p><small>Mac: <b>coreml</b> uses your GPU + Neural Engine. Windows/Linux with NVIDIA: use <b>cuda</b>. No GPU: <b>cpu</b> works, just slower.</small></p>
+<p><b>3.</b> Open the upload page and add your video + reference photos:</p>
+<button onclick="window.open('http://127.0.0.1:7862','_blank')">Open the character swap app</button>
+<p><small>If the page does not open, the local app is not running yet — finish step 2 first. Your video never leaves your laptop.</small></p>
+</div></div>
 <div class="card"><h2>Code &amp; results</h2><p><a href="https://github.com/anubhav-2212/Multi-Character-Swap">GitHub repository</a> — pipeline, Gradio UI, CLI, Colab notebook and tests.</p><p>5 Hindi demo videos (9:16, ≥720p) with source clips and reference images are in the submission Drive folder. Code, CLI, Gradio UI and Colab notebook are in the GitHub repository.</p></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -30,9 +39,4 @@ s.add(new THREE.PointLight(0xffffff,1.2,50).translateX(5).translateY(5));
 function resize(){r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
 (function anim(t){requestAnimationFrame(anim);m.rotation.x=t*.0004+my;m.rotation.y=t*.0006+mx*2;pts.rotation.y=t*.00005;r.render(s,cam)})(0);
-function login(){const e=document.getElementById('email').value,p=document.getElementById('pw').value,msg=document.getElementById('msg');
-if(!e.includes('@')||p.length<6){msg.textContent='Enter a valid email and a 6+ character password.';return}
-const users=JSON.parse(localStorage.getItem('cs_users')||'{}');
-if(users[e]&&users[e]!==p){msg.textContent='Wrong password for this demo account.';return}
-users[e]=p;localStorage.setItem('cs_users',JSON.stringify(users));msg.textContent='Welcome, '+e+' — demo access granted.';}
 </script></body></html>
