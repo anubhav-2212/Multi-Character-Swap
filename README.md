@@ -5,6 +5,8 @@ lighting and the original audio, and lip-sync every speaker to the original
 dialogue. Outputs are labelled AI-generated and are for identity-transfer
 testing only.
 
+[Open the project page](https://anubhav-2212.github.io/Multi-Character-Swap/) and select **Open hosted demo** to try the Panchayat sample. The temporary reviewer demo renders on the host Mac. Local setup instructions are below.
+
 ## What it does
 
 - Input: one MP4/MOV clip (15-30s, 3-5 people, with speech) plus one clear

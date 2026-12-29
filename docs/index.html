@@ -4,7 +4,8 @@
 #bg{position:fixed;inset:0;z-index:0}main{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:8vh 24px}
 h1{font-size:clamp(2.4rem,7vw,4.4rem);line-height:1.02;letter-spacing:-.03em;margin:.2em 0} .accent{background:linear-gradient(90deg,#8ab4ff,#c792ff,#ff9ecb);-webkit-background-clip:text;background-clip:text;color:transparent} .badge{display:inline-block;padding:6px 12px;border:1px solid rgba(138,180,255,.5);border-radius:999px;font-size:.78rem;letter-spacing:.12em;color:#bcd2ff} .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px} .step{font-size:2rem;font-weight:700;color:#8ab4ff} a{color:#8ab4ff}
 .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:20px;margin:16px 0;backdrop-filter:blur(8px)}
-button{color:#ffffff !important;background:linear-gradient(90deg,#3b6fe0,#7a4fd0);border:0;padding:12px 22px;border-radius:10px;font-weight:600;cursor:pointer}
+button,.primary-link{color:#ffffff !important;background:linear-gradient(90deg,#3b6fe0,#7a4fd0);border:0;padding:12px 22px;border-radius:10px;font-weight:600;cursor:pointer}
+.primary-link{display:inline-block;text-decoration:none}
 input{display:block;width:100%;margin:8px 0;padding:11px;border-radius:8px;border:1px solid #444;background:#15151f;color:#eee}
 small{color:#aaa}</style></head><body><canvas id="bg"></canvas><main>
 <p class="badge">AI-GENERATED OUTPUT · IDENTITY-TRANSFER TESTING ONLY</p>
@@ -17,8 +18,9 @@ small{color:#aaa}</style></head><body><canvas id="bg"></canvas><main>
 <div class="card"><div class="step">04</div><h3>Download</h3><p>Same duration, 1080×1920, original audio preserved, AI-generated label and a JSON render report.</p></div>
 </div>
 <div class="card"><h2>Start swapping</h2>
-<p>The render engine runs on <b>your own laptop GPU</b> (Apple CoreML on Mac, CUDA on Windows/Linux) — free, private, and far faster than any free cloud tier. No account needed.</p>
-<button onclick="document.getElementById('steps').style.display='block';this.style.display='none'">Get started with character swapping</button>
+<p><a class="primary-link" href="https://a4e60234a3ff0854e3.gradio.live/">Open hosted demo</a></p>
+<p>Use <b>Load sample</b> to see the Panchayat source, four reference photos, and the saved swapped output. This temporary demo renders on the host Mac and uses reviewer login details shared separately.</p>
+<button onclick="document.getElementById('steps').style.display='block';this.style.display='none'">Set up on your own laptop</button>
 <div id="steps" style="display:none">
 <p><b>Step 1 — Clone the code</b> (same on Mac &amp; Windows):</p>
 <p><code style="background:#15151f;padding:8px 12px;border-radius:8px;display:block;white-space:pre-wrap">git clone https://github.com/anubhav-2212/Multi-Character-Swap
@@ -36,7 +38,7 @@ cd ..
 python app.py --provider cuda --port 7862</code></p>
 <p><small>No GPU? Use <b>--provider cpu</b> instead — it works, just slower. Python 3.10+ and ffmpeg must be installed first.</small></p>
 <p><b>Step 3 — Open the upload page</b> and add your video + reference photos:</p>
-<button onclick="window.open('http://127.0.0.1:7862','_blank')">Open the character swap app</button>
+<button onclick="window.open('http://127.0.0.1:7862','_blank')">Open the local app</button>
 <p><small>127.0.0.1 is your own laptop — the app runs on your GPU and your video never leaves your machine. If the page does not open, finish Step 2 first.</small></p>
 </div></div>
 <div class="card"><h2>Code &amp; results</h2><p><a href="https://github.com/anubhav-2212/Multi-Character-Swap">GitHub repository</a> — pipeline, Gradio UI, CLI, Colab notebook and tests.</p><p>5 Hindi demo videos (9:16, ≥720p) with source clips and reference images are in the submission Drive folder. Code, CLI, Gradio UI and Colab notebook are in the GitHub repository.</p></div>
