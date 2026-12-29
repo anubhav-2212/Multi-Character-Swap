@@ -1,77 +1,128 @@
-# Multi-character video swap
+# Multi-Character Video Swap
 
-The CLI processes one MP4 or MOV and three to five reference portraits. Each cast member is mapped to an anchor face in the source video. The pipeline matches each visible face to at most one cast member, swaps their face in place, and applies lip sync during that person's dialogue intervals. The export includes a visible AI-generated label and the original encoded audio.
+Swap 3-5 characters in a short Hindi video clip, preserve motion, background,
+lighting and the original audio, and lip-sync every speaker to the original
+dialogue. Outputs are labelled AI-generated and are for identity-transfer
+testing only.
 
-## Run locally
+## What it does
 
-The project includes a local upload page, a CLI, and a Jupyter notebook. Set up FaceFusion first, then use whichever entry point fits your workflow.
+- Input: one MP4/MOV clip (15-30s, 3-5 people, with speech) plus one clear
+  reference portrait per character.
+- Detects and tracks every face, maps each cast member to an anchor face,
+  swaps identities in place, and applies lip sync only during that person's
+  speaking intervals. Non-speakers keep natural expressions.
+- Output: same duration as input, at least 720p (1080x1920 for 9:16 demos),
+  original audio preserved byte-for-byte at packet level, AI-generated label
+  burned in, plus a JSON render report (matched frames, lip-sync frames,
+  elapsed time, audio match).
 
-## Local upload page
+## Tech stack
 
-```bash
-python app.py --facefusion facefusion --provider cpu --port 7862
+| Layer | Technology |
+|---|---|
+| Face swap engine | FaceFusion 3.10.1 (pinned) |
+| Swap model | HyperSwap (256px fast / 512px HD) |
+| Lip sync | EDTalk 256, driven by the original audio |
+| Expression / enhancement (HD) | LivePortrait expression restorer, GFPGAN face enhancer |
+| Detection / tracking / embeddings | FaceFusion detector + tracker, normalised face embeddings |
+| Identity assignment | Global optimisation over embedding distances (`matching.py`) |
+| UI | Gradio local upload page (`app.py`, loopback only) |
+| CLI / batch | `swap.py`, `batch.py` |
+| Notebook | `Character_Swap.ipynb` (Colab, CUDA) |
+| Homepage | Static Three.js 3D page in `docs/`, hosted on GitHub Pages |
+| Local acceleration | Apple CoreML (GPU + Neural Engine) on Mac, CUDA on Colab, CPU fallback |
+
+## Architecture
+
+```
+Source clip + reference portraits
+        |
+        v
+automap.py  -- samples frames, clusters face embeddings, picks anchor frame
+        |      and face position per person, estimates speaking intervals
+        |      from audio energy + mouth movement (manual presets for known
+        |      clips bypass detection)
+        v
+swap.py     -- validates the cast manifest, builds the render plan
+        |
+        v
+backend.py  -- per-frame: track faces -> embedding distance to each anchor
+        |      -> global assignment -> swap -> lip sync if speaking ->
+        |      optional expression restore + enhancement -> progress report
+        v
+Output video + report.json (audio packets verified against the source)
 ```
 
-Open [Character Swap](http://127.0.0.1:7862). In the prepared Mac workspace, you can also double-click `Start Character Swap.command` in Finder. Keep Terminal open while using the page. Click **Load sample** to try a working example, or upload an MP4/MOV with its original audio and one portrait per person. Use **Preview a frame for mapping** to find a clear source frame. Set each person's anchor frame and left-to-right face position, then enter any speaking intervals in seconds. For example, `0.5-2, 3-4.5` marks two intervals. Download the finished video and report from the page. A copy of each job is saved under `renders/swap-…/`. The upload page listens on the local machine only. **Fast draft** processes the full clip at up to 8 fps and half the source dimensions for quicker mapping checks. Draft lip sync uses the mixed audio and skips voice separation. Choose **Full quality** for the submission render. The command-line equivalent is `--draft`.
+### Identity matching and the head-turn flicker fix
 
-## Local setup
+Every frame, each detected face embedding is compared with every cast
+anchor (cosine distance). `matching.py` solves the assignment globally so
+two people never claim the same face, and a match must be under the
+threshold (default 0.28) to swap.
 
-Use Python 3.12 or newer and FFmpeg with FFprobe, libx264, and drawtext. The example uses Conda and NVIDIA CUDA 12 on Linux. Install the [FaceFusion accelerator prerequisites](https://docs.facefusion.io/installation/accelerator/linux) if the CUDA libraries are missing. For a CPU run, install FaceFusion with `python install.py default` and use `--provider cpu`.
+When a speaker turns their head left/right, the embedding distance spikes
+for a few frames, the match drops, and the original face flashes through.
+`backend.py` therefore applies **temporal hysteresis**: it remembers each
+identity's last face position, and if an unmatched face is still near that
+position and only slightly over threshold (+0.18), the swap continues.
+The memory expires after 15 frames so a wrong identity cannot stick.
 
-```bash
-conda create --name character-swap python=3.12 pip -y
-conda activate character-swap
-git clone --depth 1 --branch 3.10.1 https://github.com/facefusion/facefusion.git
-cd facefusion
-python install.py cuda@12
-cd ..
-```
+### Reference portraits
 
-The first render downloads the model weights. The selected models are HyperSwap 1a 256 and Wav2Lip GAN 96, served through FaceFusion. Review the [upstream license and model notices](https://github.com/facefusion/facefusion/tree/3.10.1) before redistribution. The project archive includes application code and configuration only.
+One portrait per character, exactly one clearly visible face, front-facing
+and neutral works best. Side-angle or heavily bearded references transfer
+those traits and break matching sooner on head turns. Anchor sanity checks
+reject two anchors that appear to be the same person.
 
-## Prepare a clip
+### Speaking intervals
 
-1. Use a 15–30 second clip with three to five people and original dialogue audio. For the assignment demos, use Hindi clips of at least 20 seconds. Use footage and reference photos you have permission to process.
-2. Copy `cast.example.json`. For each person, choose a source frame that clearly shows their face. Count detected faces from left to right, starting at zero. When people are obscured or overlap, choose another anchor frame. Portrait paths are relative to the manifest.
-3. Enter each speaker's start and end times in seconds. Use `[]` for a silent person. The dialogue intervals tell the system which mouth to animate. Use a source where speakers take turns.
+Lip sync runs only inside each person's speaking intervals. Auto-fill
+estimates them from audio energy and mouth-patch movement; presets for the
+demo clips were checked manually against frames and silence gaps.
 
-```bash
-python swap.py --video media/scene.mp4 --cast media/cast.json \
-  --output renders/scene.mp4 --check
+## Render modes
 
-python swap.py --video media/scene.mp4 --cast media/cast.json \
-  --output renders/scene.mp4 --facefusion facefusion --provider cuda --vertical
-```
+| Mode | What | Typical time (25s clip, Mac CoreML) |
+|---|---|---|
+| Fast draft | 8fps, light models, for checking mapping | ~1.5 min |
+| Full speed (recommended) | Full fps/resolution, light processors | ~3.5 min |
+| Full quality (HD) | 512px swap + LivePortrait + EDTalk 256 + GFPGAN | ~88 min locally |
 
-`--vertical` exports 720×1280 with padding to preserve the full frame. Omit it to keep the source framing and dimensions. Each run produces an MP4 or MOV and a JSON report with render time, per-person frame counts, and audio verification. For MOV sources with an audio codec that cannot be copied into MP4, choose a MOV output.
+## Hosting / deployment
 
-## Reproduce the included sample
+- **Homepage:** static site in `docs/`, deployed free on **GitHub Pages**
+  (Settings -> Pages -> main branch, `/docs` folder):
+  https://anubhav-2212.github.io/Multi-Character-Swap/
+  It includes a demo login/register (browser-local, showcase only).
+- **Render app:** runs **locally** via the Gradio UI (`app.py`,
+  http://127.0.0.1:7862, loopback only, never exposed) or the CLI, using
+  CoreML on Apple Silicon. Free cloud GPU was evaluated: Colab free tier
+  disconnected the runtime for this workload, and free CPU spaces are far
+  too slow for video rendering, so local CoreML is the supported route.
+  The Colab notebook is included for anyone with GPU quota.
+- **Demo videos:** hosted in the submission Google Drive folder with view
+  access, each demo bundling source clip, reference images and output.
 
-The two-second sample uses generated portraits of fictional people and synthesized Hindi speech. It verifies the full render path on local CPU. It is shorter and simpler than an assignment demo.
-
-```bash
-python swap.py --video sample/source.mp4 --cast sample/cast.json \
-  --output renders/sample.mp4 --facefusion facefusion --provider cpu --vertical
-```
-
-The package includes a three-person example in `sample/` and a five-person example with slight camera motion in `sample-five/`. Each includes the input, reference portraits, labeled output, and machine-generated report. The three-person report includes first-run model downloads. The five-person render took 42.86 seconds locally with cached weights.
-
-## Verify the results
-
-Place the five clips in `media/scene-01` through `media/scene-05`, with a source video named `source.mp4` or `source.mov` and a `cast.json` in each folder. Run:
-
-```bash
-python batch.py media --facefusion facefusion --provider cpu
-```
-
-Use `--provider cuda` on a supported NVIDIA host. Review each video around cuts, overlaps, profile views, and dialogue boundaries. Check that identities stay stable, silent faces preserve their expressions, and the original audio stays aligned. The report counts frames where the models ran. Visual review is required to measure quality.
-
-This version swaps facial appearance. Hair, clothing, and full-body replacement are outside its current scope. It uses manually marked speaker timings and a mixed audio track, so choose clips without simultaneous dialogue. Long occlusions, profile views, and heavy cuts can cause missed or incorrect matches. A lower match threshold is stricter. Use standard constant-frame-rate clips for reliable timing.
-
-## Automated tests
+## Run it
 
 ```bash
-python -m unittest discover -s tests -v
+# CLI
+python swap.py --source clip.mp4 --cast cast.json --quality fast --provider coreml
+
+# Local UI
+python app.py --provider coreml --port 7862
 ```
 
-The media regression test requires FFmpeg and FFprobe. It uses synthetic pixels and a test tone to verify output labeling, dimensions, duration, and original audio packets without any dependency on model weights.
+See `cast.example.json` for the manifest format and `SUBMISSION.md` for the
+assignment deliverables.
+
+## Limitations
+
+- Identity can flicker on fast head turns, occlusion, sunglasses, or very
+  small faces in wide shots (hysteresis reduces, not eliminates, this).
+- Speaking-interval auto-detection is heuristic, not diarisation.
+- Variable frame rate and rotated inputs are not handled.
+- Celebrity/cricketer reference images are used only for identity-transfer
+  testing; outputs must not be published or misused. No political,
+  defamatory, sexual or harmful content.
