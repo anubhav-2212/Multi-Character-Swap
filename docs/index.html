@@ -7,7 +7,13 @@ h1{font-size:clamp(2.4rem,7vw,4.4rem);line-height:1.02;letter-spacing:-.03em;mar
 button,.primary-link{color:#ffffff !important;background:linear-gradient(90deg,#3b6fe0,#7a4fd0);border:0;padding:12px 22px;border-radius:10px;font-weight:600;cursor:pointer}
 .primary-link{display:inline-block;text-decoration:none}
 input{display:block;width:100%;margin:8px 0;padding:11px;border-radius:8px;border:1px solid #444;background:#15151f;color:#eee}
-small{color:#aaa}</style></head><body><canvas id="bg"></canvas><main>
+small{color:#aaa}
+.sample-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.sample-grid figure{margin:0}
+.sample-grid video{display:block;width:100%;background:#10101a;border-radius:10px}
+.sample-grid figcaption{margin-bottom:8px;font-weight:600}
+#hosted-demo{scroll-margin-top:24px}
+</style></head><body><canvas id="bg"></canvas><main>
 <p class="badge">AI-GENERATED OUTPUT · IDENTITY-TRANSFER TESTING ONLY</p>
 <h1>Character Swap <span class="accent">Studio</span></h1>
 <p>Swap 3–5 characters in a Hindi video clip, preserve motion, background and original audio, and lip-sync every speaker to the original dialogue. Built with FaceFusion, HyperSwap and EDTalk.</p>
@@ -18,11 +24,23 @@ small{color:#aaa}</style></head><body><canvas id="bg"></canvas><main>
 <div class="card"><div class="step">04</div><h3>Download</h3><p>Same duration, 1080×1920, original audio preserved, AI-generated label and a JSON render report.</p></div>
 </div>
 <div class="card"><h2>Start swapping</h2>
-<p><a class="primary-link" href="https://3ecf605e8c014d23ee.gradio.live/">Open hosted demo</a></p>
-<p>Use <b>Load sample</b> to see the Panchayat source and four reference photos. Select <b>Render video</b> to generate the swapped output and report. This temporary demo renders on the host Mac and uses reviewer login details shared separately.</p>
+<p><a class="primary-link" href="#hosted-demo">Open hosted demo</a></p>
+<p>Watch a completed swap in your browser or open the live renderer from the demo section.</p>
 <p><a class="primary-link" href="https://github.com/anubhav-2212/Multi-Character-Swap#run-on-your-own-laptop">Run on your own laptop</a></p>
 <p>Install the local app using the README, then open the local upload page. Rendering runs on your Apple Silicon GPU, compatible NVIDIA GPU, or CPU. The local app needs no reviewer login. For Panchayat, download the local sample ZIP in the assignment’s Application Demo folder.</p>
 <p><a href="http://127.0.0.1:7862/">Open the local app after setup</a></p>
+</div>
+<div class="card" id="hosted-demo">
+<h2>Hosted demo</h2>
+<p>This two-second synthetic sample is a completed app render. Both silent previews play directly from this site.</p>
+<div class="sample-grid">
+<figure><figcaption>Original synthetic source</figcaption><video controls playsinline preload="metadata" aria-label="Original synthetic source"><source src="demo-media/source.mp4" type="video/mp4"></video></figure>
+<figure><figcaption>AI-generated swapped output</figcaption><video controls playsinline preload="metadata" aria-label="AI-generated swapped output"><source src="demo-media/swapped.mp4" type="video/mp4"></video></figure>
+</div>
+<h3>Live Panchayat render</h3>
+<p>The interactive renderer is available when the host Mac is online. Sign in with your reviewer details, then use <b>Load sample</b> and <b>Render video</b>.</p>
+<p><a class="primary-link" href="https://3ecf605e8c014d23ee.gradio.live/">Open live renderer</a></p>
+<p><a href="https://github.com/anubhav-2212/Multi-Character-Swap#run-on-your-own-laptop">Run on your own laptop</a> · <a href="https://github.com/anubhav-2212/Multi-Character-Swap#run-on-a-rented-gpu-optional">Run on a rented GPU (optional, paid)</a></p>
 </div>
 <div class="card"><h2>Code &amp; results</h2><p><a href="https://github.com/anubhav-2212/Multi-Character-Swap">GitHub repository</a> — pipeline, Gradio UI, CLI, Colab notebook and tests.</p><p>5 Hindi demo videos (9:16, ≥720p) with source clips and reference images are in the submission Drive folder. Code, CLI, Gradio UI and Colab notebook are in the GitHub repository.</p></div>
 </main>

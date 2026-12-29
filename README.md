@@ -5,7 +5,7 @@ lighting and the original audio, and lip-sync every speaker to the original
 dialogue. Outputs are labelled AI-generated and are for identity-transfer
 testing only.
 
-[Open the project page](https://anubhav-2212.github.io/Multi-Character-Swap/) and select **Open hosted demo** to try the Panchayat sample. The temporary reviewer demo renders on the host Mac. Local setup instructions are below.
+[Open the project page](https://anubhav-2212.github.io/Multi-Character-Swap/) and select **Open hosted demo** to play the completed synthetic sample without a running backend. The same section links to the optional **Open live renderer** for the Panchayat sample, which runs on the host Mac. Local setup instructions are below.
 
 ## What it does
 
@@ -146,6 +146,16 @@ python swap.py --facefusion facefusion --video clip.mp4 --cast cast.json --outpu
 ```
 
 See `cast.example.json` for the manifest format and `SUBMISSION.md` for the assignment deliverables.
+
+## Run on a rented GPU (optional)
+
+Use this route if you want a live renderer on your own cloud GPU. It requires a provider account and incurs charges if you start a GPU Pod.
+
+1. Check the price shown by the provider and [deploy an on-demand NVIDIA GPU Pod](https://docs.runpod.io/pods/manage-pods). Choose a template with the CUDA and cuDNN versions required by your ONNX Runtime installation, Python 3.13, and full SSH access. Install Git and FFmpeg/FFprobe on the Pod if missing.
+2. Connect using the provider's [full SSH setup](https://docs.runpod.io/pods/configuration/use-ssh). In that SSH command, add `-L 7862:127.0.0.1:7862` before the destination. This forwards the app port to your laptop without making it a public upload endpoint.
+3. In the Pod terminal, follow **Run on your own laptop** above with the NVIDIA install choice. Start the app with `python app.py --facefusion facefusion --provider cuda --port 7862`.
+4. Keep the SSH connection open and visit [the forwarded app](http://127.0.0.1:7862/) on your laptop. Upload your own video and portraits through the app. If you uploaded the extracted sample folder to the Pod, pass its path with `--sample-dir` when starting the app.
+5. Download your results before terminating the Pod in the provider console. Check whether any retained volumes continue to incur storage charges. [Runpod Pod management](https://docs.runpod.io/pods/manage-pods)
 
 ## Limitations
 
