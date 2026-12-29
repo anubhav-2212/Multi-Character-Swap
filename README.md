@@ -95,12 +95,19 @@ demo clips were checked manually against frames and silence gaps.
   (Settings -> Pages -> main branch, `/docs` folder):
   https://anubhav-2212.github.io/Multi-Character-Swap/
   It includes a demo login/register (browser-local, showcase only).
-- **Render app:** runs **locally** via the Gradio UI (`app.py`,
-  http://127.0.0.1:7862, loopback only, never exposed) or the CLI, using
-  CoreML on Apple Silicon. Free cloud GPU was evaluated: Colab free tier
-  disconnected the runtime for this workload, and free CPU spaces are far
-  too slow for video rendering, so local CoreML is the supported route.
-  The Colab notebook is included for anyone with GPU quota.
+- **Render app:** runs **locally on each user's own laptop** via the Gradio
+  UI (`app.py`, http://127.0.0.1:7862) or the CLI. `127.0.0.1` is
+  localhost: it always points to the visitor's own machine, never to a
+  shared server. So every user who clicks through from the homepage tests
+  the app on **their own GPU** (CoreML on Mac, CUDA on NVIDIA, CPU
+  fallback), with no account, no permission to grant, and their video
+  never leaves their laptop. The only step is starting the local app once
+  (`python app.py --provider coreml --port 7862`); after that the upload
+  page opens directly from the homepage button. Free cloud GPU was
+  evaluated: Colab free tier disconnected the runtime for this workload,
+  and free CPU spaces are far too slow for video rendering, so local GPU
+  is the supported route. The Colab notebook is included for anyone with
+  GPU quota.
 - **Demo videos:** hosted in the submission Google Drive folder with view
   access, each demo bundling source clip, reference images and output.
 
