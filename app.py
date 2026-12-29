@@ -268,13 +268,15 @@ def main():
     parser.add_argument("--provider", choices=["cpu", "coreml", "cuda"], default="cpu")
     parser.add_argument("--threads", type=int, choices=range(1, 9), default=2, metavar="1–8")
     parser.add_argument("--port", type=int, default=7860)
+    parser.add_argument("--listen-host", choices=["127.0.0.1", "0.0.0.0"], default="127.0.0.1")
     parser.add_argument("--output-dir", type=Path, default=PROJECT / "renders")
     parser.add_argument("--sample-dir", type=Path, default=SAMPLE, help="Folder containing sample source, cast, and optional output.")
     parser.add_argument("--share", action="store_true", help="Create a temporary reviewer link.")
     args = parser.parse_args()
     password = os.environ.get("CHARACTER_SWAP_REVIEW_PASSWORD")
-    if args.share and not password:
-        parser.error("--share requires CHARACTER_SWAP_REVIEW_PASSWORD.")
+    require_login = args.share or args.listen_host == "0.0.0.0"
+    if require_login and not password:
+        parser.error("Public sharing or binding requires CHARACTER_SWAP_REVIEW_PASSWORD.")
     if not (args.facefusion / "facefusion.py").is_file():
         parser.error("--facefusion must point to the FaceFusion 3.10.1 checkout.")
     for program in ("ffmpeg", "ffprobe"):
@@ -284,8 +286,8 @@ def main():
     directory.mkdir(parents=True, exist_ok=True)
     sample_dir = args.sample_dir.resolve()
     app = build_app(args.facefusion.resolve(), args.provider, args.threads, directory, sample_dir)
-    app.queue().launch(server_name="127.0.0.1", server_port=args.port, share=args.share,
-                       auth=("reviewer", password) if args.share else None,
+    app.queue().launch(server_name=args.listen_host, server_port=args.port, share=args.share,
+                       auth=("reviewer", password) if require_login else None,
                        allowed_paths=[str(directory), str(sample_dir)])
 
 

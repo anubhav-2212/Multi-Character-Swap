@@ -149,13 +149,20 @@ See `cast.example.json` for the manifest format and `SUBMISSION.md` for the assi
 
 ## Run on a rented GPU (optional)
 
-Use this route if you want a live renderer on your own cloud GPU. It requires a provider account and incurs charges if you start a GPU Pod.
+Use this route if you want the live renderer to start automatically on a GPU Pod you rent. A provider account and a paid Pod are required.
 
-1. Check the price shown by the provider and [deploy an on-demand NVIDIA GPU Pod](https://docs.runpod.io/pods/manage-pods). Choose a template with the CUDA and cuDNN versions required by your ONNX Runtime installation, Python 3.13, and full SSH access. Install Git and FFmpeg/FFprobe on the Pod if missing.
-2. Connect using the provider's [full SSH setup](https://docs.runpod.io/pods/configuration/use-ssh). In that SSH command, add `-L 7862:127.0.0.1:7862` before the destination. This forwards the app port to your laptop without making it a public upload endpoint.
-3. In the Pod terminal, follow **Run on your own laptop** above with the NVIDIA install choice. Start the app with `python app.py --facefusion facefusion --provider cuda --port 7862`.
-4. Keep the SSH connection open and visit [the forwarded app](http://127.0.0.1:7862/) on your laptop. Upload your own video and portraits through the app. If you uploaded the extracted sample folder to the Pod, pass its path with `--sample-dir` when starting the app.
-5. Download your results before terminating the Pod in the provider console. Check whether any retained volumes continue to incur storage charges. [Runpod Pod management](https://docs.runpod.io/pods/manage-pods)
+1. Choose a Runpod PyTorch GPU template with CUDA 12 and matching cuDNN. In [Set overrides](https://docs.runpod.io/get-started), expose HTTP port `7860` and set `CHARACTER_SWAP_REVIEW_PASSWORD` to a password stored in your own [Runpod secrets](https://docs.runpod.io/pods/templates/environment-variables). For a matching CUDA 13 template, also set `CHARACTER_SWAP_CUDA_RUNTIME=cuda@13`.
+2. In the container start command override, paste the following. Review the provider’s pricing before deploying the Pod.
+
+    ```bash
+    bash -lc 'set -e; cd /workspace; if [ ! -d character-swap-review/.git ]; then git clone https://github.com/anubhav-2212/Multi-Character-Swap character-swap-review; fi; exec bash character-swap-review/deploy/runpod-start.sh'
+    ```
+
+3. After deployment, the startup script installs the app and starts Gradio automatically. Check the Pod logs until Gradio is listening. Open the **7860 HTTP service** from the Pod’s **Connect** panel. Sign in as `reviewer` with the password you set.
+4. Upload your clip and reference photos in the app. To enable **Load sample**, upload the extracted sample folder to the Pod and set `CHARACTER_SWAP_SAMPLE_DIR` to its absolute path before starting the Pod.
+5. Download all results before terminating the Pod. Review any retained storage in your provider account. [Runpod Pod management](https://docs.runpod.io/pods/manage-pods)
+
+The startup script is included in this repo. A paid GPU Pod has not been provisioned or tested for this assignment.
 
 ## Limitations
 
