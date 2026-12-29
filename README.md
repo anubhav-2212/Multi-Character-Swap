@@ -101,78 +101,51 @@ demo clips were checked manually against frames and silence gaps.
 | Full speed (recommended) | Full fps/resolution, light processors | ~3.5 min |
 | Full quality (HD) | 512px swap + LivePortrait + EDTalk 256 + GFPGAN | ~88 min locally |
 
-## Hosting / deployment
+## Run on your own laptop
 
-- **Homepage:** static site in `docs/`, deployed free on **GitHub Pages**
-  (Settings -> Pages -> main branch, `/docs` folder):
-  https://anubhav-2212.github.io/Multi-Character-Swap/
-  It includes a demo login/register (browser-local, showcase only).
-- **Render app:** runs **locally on each user's own laptop** via the Gradio
-  UI (`app.py`, http://127.0.0.1:7862) or the CLI. `127.0.0.1` is
-  localhost: it always points to the visitor's own machine, never to a
-  shared server. So every user who clicks through from the homepage tests
-  the app on **their own GPU** (CoreML on Mac, CUDA on NVIDIA, CPU
-  fallback), with no account, no permission to grant, and their video
-  never leaves their laptop. The only step is starting the local app once
-  (`python app.py --provider coreml --port 7862`); after that the upload
-  page opens directly from the homepage button. Free cloud GPU was
-  evaluated: Colab free tier disconnected the runtime for this workload,
-  and free CPU spaces are far too slow for video rendering, so local GPU
-  is the supported route. The Colab notebook is included for anyone with
-  GPU quota.
-- **Demo videos:** hosted in the submission Google Drive folder with view
-  access, each demo bundling source clip, reference images and output.
+Start at the [project page](https://anubhav-2212.github.io/Multi-Character-Swap/). The hosted reviewer demo is optional. The local app runs on your computer and needs no reviewer login or connection to the host Mac.
 
-## Run it (step by step)
-
-Prerequisites: Python 3.10+, git, ffmpeg.
-
-**Step 1 - Clone this repo** (same on Mac and Windows):
+Prerequisites: Git, Python 3.13 (tested), and FFmpeg/FFprobe on your PATH. FFmpeg must include the `drawtext` filter and `libx264`.
 
 ```bash
 git clone https://github.com/anubhav-2212/Multi-Character-Swap
 cd Multi-Character-Swap
+python -m venv .venv
 ```
 
-**Step 2 - Install the FaceFusion engine** (one time):
+Activate the environment with `source .venv/bin/activate` on macOS/Linux or `.venv\Scripts\Activate.ps1` in Windows PowerShell. Then install the pinned engine:
 
 ```bash
 git clone --depth 1 --branch 3.10.1 https://github.com/facefusion/facefusion.git
 cd facefusion
+python install.py default --skip-conda
+cd ..
 ```
 
-Mac (Apple Silicon, GPU + Neural Engine):
+On Windows/Linux with NVIDIA, replace `default` with `cuda@12` or `cuda@13` matching your CUDA and cuDNN setup. Use `default` for Core ML on Apple Silicon and for CPU.
 
 ```bash
-python install.py coreml --skip-conda
-cd ..
-python app.py --provider coreml --port 7862
+# Apple Silicon
+python app.py --facefusion facefusion --provider coreml --port 7862
+
+# NVIDIA (Windows/Linux with compatible CUDA runtime)
+python app.py --facefusion facefusion --provider cuda --port 7862
+
+# CPU fallback, including Linux or Windows without NVIDIA
+python app.py --facefusion facefusion --provider cpu --port 7862
 ```
 
-Windows (NVIDIA GPU):
+Open [the local app](http://127.0.0.1:7862/) after launching it. Choose a source video and one reference portrait per person, run **Auto-fill anchors + speaking**, review the mapping, then click **Render video**. Keep the terminal running on your laptop during the render.
 
-```bash
-python install.py cuda --skip-conda
-cd ..
-python app.py --provider cuda --port 7862
-```
-
-No GPU: replace the provider with `cpu` (works, just slower).
-
-**Step 3 - Open the upload page:** http://127.0.0.1:7862
-`127.0.0.1` is your own laptop, so the app renders on your GPU and your
-video never leaves your machine. Upload the clip, add one reference photo
-per person in left-to-right order, press **Auto-fill anchors + speaking**,
-then **Render**.
+To use the Panchayat sample, download the local sample ZIP from the assignment’s **Application Demo** folder, extract it, and add `--sample-dir PATH_TO_EXTRACTED_FOLDER` to your launch command. The folder you pass must directly contain `source.mp4`, `cast.json`, and `references/`. Select **Load sample** inside the app.
 
 CLI alternative:
 
 ```bash
-python swap.py --source clip.mp4 --cast cast.json --quality fast --provider coreml
+python swap.py --facefusion facefusion --video clip.mp4 --cast cast.json --output swapped.mp4 --quality fast --provider coreml
 ```
 
-See `cast.example.json` for the manifest format and `SUBMISSION.md` for the
-assignment deliverables.
+See `cast.example.json` for the manifest format and `SUBMISSION.md` for the assignment deliverables.
 
 ## Limitations
 

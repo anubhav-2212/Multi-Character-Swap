@@ -77,11 +77,14 @@ def load_sample(sample_dir=SAMPLE):
 
 PROVIDER_OPTIONS = {
     "CoreML — fast (Apple GPU + Neural Engine)": "coreml",
+    "CUDA — NVIDIA GPU": "cuda",
     "CPU — slow (fallback)": "cpu",
 }
 
 
 def build_app(facefusion, provider, threads, results_directory, sample_dir=SAMPLE):
+    default_provider = next(label for label, key in PROVIDER_OPTIONS.items() if key == provider)
+
     def show_sample():
         if not (sample_dir / "source.mp4").is_file() or not (sample_dir / "cast.json").is_file():
             raise gr.Error("Sample files are missing. Upload your own video or start the app with --sample-dir.")
@@ -191,10 +194,9 @@ def build_app(facefusion, provider, threads, results_directory, sample_dir=SAMPL
                 )
                 speed = gr.Radio(
                     list(PROVIDER_OPTIONS),
-                    value="CoreML — fast (Apple GPU + Neural Engine)",
+                    value=default_provider,
                     label="Render speed",
-                    info="CoreML uses this Mac's GPU and Neural Engine and is usually much faster than CPU. "
-                         "If a render fails on CoreML, switch to CPU and try again.",
+                    info="Choose CoreML on Apple Silicon, CUDA with compatible NVIDIA libraries, or CPU.",
                 )
 
         with gr.Accordion("Preview a frame for mapping", open=False):

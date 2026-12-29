@@ -20,27 +20,10 @@ small{color:#aaa}</style></head><body><canvas id="bg"></canvas><main>
 <div class="card"><h2>Start swapping</h2>
 <p><a class="primary-link" href="https://3ecf605e8c014d23ee.gradio.live/">Open hosted demo</a></p>
 <p>Use <b>Load sample</b> to see the Panchayat source and four reference photos. Select <b>Render video</b> to generate the swapped output and report. This temporary demo renders on the host Mac and uses reviewer login details shared separately.</p>
-<button onclick="document.getElementById('steps').style.display='block';this.style.display='none'">Set up on your own laptop</button>
-<div id="steps" style="display:none">
-<p><b>Step 1 — Clone the code</b> (same on Mac &amp; Windows):</p>
-<p><code style="background:#15151f;padding:8px 12px;border-radius:8px;display:block;white-space:pre-wrap">git clone https://github.com/anubhav-2212/Multi-Character-Swap
-cd Multi-Character-Swap</code></p>
-<p><b>Step 2 — Install the face-swap engine</b> (one time):</p>
-<p><code style="background:#15151f;padding:8px 12px;border-radius:8px;display:block;white-space:pre-wrap">git clone --depth 1 --branch 3.10.1 https://github.com/facefusion/facefusion.git
-cd facefusion</code></p>
-<p><b>Mac</b> (Apple Silicon, uses your GPU + Neural Engine):</p>
-<p><code style="background:#15151f;padding:8px 12px;border-radius:8px;display:block;white-space:pre-wrap">python install.py coreml --skip-conda
-cd ..
-python app.py --provider coreml --port 7862</code></p>
-<p><b>Windows</b> (NVIDIA GPU):</p>
-<p><code style="background:#15151f;padding:8px 12px;border-radius:8px;display:block;white-space:pre-wrap">python install.py cuda --skip-conda
-cd ..
-python app.py --provider cuda --port 7862</code></p>
-<p><small>No GPU? Use <b>--provider cpu</b> instead — it works, just slower. Python 3.10+ and ffmpeg must be installed first.</small></p>
-<p><b>Step 3 — Open the upload page</b> and add your video + reference photos:</p>
-<button onclick="window.open('http://127.0.0.1:7862','_blank')">Open the local app</button>
-<p><small>127.0.0.1 is your own laptop — the app runs on your GPU and your video never leaves your machine. If the page does not open, finish Step 2 first.</small></p>
-</div></div>
+<p><a class="primary-link" href="https://github.com/anubhav-2212/Multi-Character-Swap#run-on-your-own-laptop">Run on your own laptop</a></p>
+<p>Install the local app using the README, then open the local upload page. Rendering runs on your Apple Silicon GPU, compatible NVIDIA GPU, or CPU. The local app needs no reviewer login. For Panchayat, download the local sample ZIP in the assignment’s Application Demo folder.</p>
+<p><a href="http://127.0.0.1:7862/">Open the local app after setup</a></p>
+</div>
 <div class="card"><h2>Code &amp; results</h2><p><a href="https://github.com/anubhav-2212/Multi-Character-Swap">GitHub repository</a> — pipeline, Gradio UI, CLI, Colab notebook and tests.</p><p>5 Hindi demo videos (9:16, ≥720p) with source clips and reference images are in the submission Drive folder. Code, CLI, Gradio UI and Colab notebook are in the GitHub repository.</p></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
