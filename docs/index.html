@@ -2,19 +2,24 @@
 <title>Character Swap Studio — Multi-Character Video Face Swap with Lip Sync</title>
 <style>body{margin:0;font-family:system-ui;background:#0b0b12;color:#eee;overflow-x:hidden}
 #bg{position:fixed;inset:0;z-index:0}main{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:8vh 24px}
-h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.05} .accent{color:#8ab4ff}
+h1{font-size:clamp(2.4rem,7vw,4.4rem);line-height:1.02;letter-spacing:-.03em;margin:.2em 0} .accent{background:linear-gradient(90deg,#8ab4ff,#c792ff,#ff9ecb);-webkit-background-clip:text;background-clip:text;color:transparent} .badge{display:inline-block;padding:6px 12px;border:1px solid rgba(138,180,255,.5);border-radius:999px;font-size:.78rem;letter-spacing:.12em;color:#bcd2ff} .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px} .step{font-size:2rem;font-weight:700;color:#8ab4ff} a{color:#8ab4ff}
 .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:20px;margin:16px 0;backdrop-filter:blur(8px)}
 button{background:#8ab4ff;border:0;padding:12px 22px;border-radius:10px;font-weight:600;cursor:pointer}
 input{display:block;width:100%;margin:8px 0;padding:11px;border-radius:8px;border:1px solid #444;background:#15151f;color:#eee}
 small{color:#aaa}</style></head><body><canvas id="bg"></canvas><main>
-<p class="accent">AI-GENERATED OUTPUT · IDENTITY-TRANSFER TESTING ONLY</p>
+<p class="badge">AI-GENERATED OUTPUT · IDENTITY-TRANSFER TESTING ONLY</p>
 <h1>Character Swap <span class="accent">Studio</span></h1>
 <p>Swap 3–5 characters in a Hindi video clip, preserve motion, background and original audio, and lip-sync every speaker to the original dialogue. Built with FaceFusion, HyperSwap and EDTalk.</p>
-<div class="card"><h2>How it works</h2><p>1. Upload a 15–30s clip with 3–5 people<br>2. Add one reference portrait per character<br>3. Auto-fill anchors and speaking intervals<br>4. Render — faces swapped, lips synced, audio untouched</p></div>
+<div class="grid">
+<div class="card"><div class="step">01</div><h3>Upload</h3><p>A 15–30s Hindi clip with 3–5 people, plus one clear reference portrait per character.</p></div>
+<div class="card"><div class="step">02</div><h3>Auto-map</h3><p>Face embeddings are clustered to find each person, pick anchor frames and estimate who speaks when.</p></div>
+<div class="card"><div class="step">03</div><h3>Swap + lip sync</h3><p>HyperSwap replaces identities frame by frame; EDTalk syncs lips to the original audio. Temporal hysteresis stops the original face flashing on head turns.</p></div>
+<div class="card"><div class="step">04</div><h3>Download</h3><p>Same duration, 1080×1920, original audio preserved, AI-generated label and a JSON render report.</p></div>
+</div>
 <div class="card"><h2>Demo access</h2><input id="email" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password">
 <button onclick="login()">Log in / Register</button> <small id="msg"></small>
 <p><small>Demo login only — accounts are stored in your browser for this showcase page. The render engine runs locally / on GPU; see the GitHub repo for the runnable app.</small></p></div>
-<div class="card"><h2>Results</h2><p>5 Hindi demo videos (9:16, ≥720p) with source clips and reference images are in the submission Drive folder. Code, CLI, Gradio UI and Colab notebook are in the GitHub repository.</p></div>
+<div class="card"><h2>Code &amp; results</h2><p><a href="https://github.com/anubhav-2212/Multi-Character-Swap">GitHub repository</a> — pipeline, Gradio UI, CLI, Colab notebook and tests.</p><p>5 Hindi demo videos (9:16, ≥720p) with source clips and reference images are in the submission Drive folder. Code, CLI, Gradio UI and Colab notebook are in the GitHub repository.</p></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
