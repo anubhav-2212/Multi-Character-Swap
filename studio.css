@@ -1,21 +1,28 @@
+/* Light theme matching the homepage, with its animated gradient continued */
+@keyframes studio-flow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
 body, .gradio-container {
-    background: #14141c !important;
+    background: linear-gradient(120deg, #eef3ff, #f6f3ee, #fdeef6, #eef3ff) !important;
+    background-size: 300% 300% !important;
+    animation: studio-flow 24s ease infinite !important;
 }
 .gradio-container {
-    color-scheme: dark;
-    --body-background-fill: #14141c;
-    --body-text-color: #ffffff;
-    --body-text-color-subdued: #c9c9d4;
-    --background-fill-primary: #1e1e28;
-    --background-fill-secondary: #262633;
-    --block-background-fill: #1e1e28;
-    --block-border-color: #3a3a4a;
+    color-scheme: light;
+    --body-background-fill: transparent;
+    --body-text-color: #1c1c26;
+    --body-text-color-subdued: #4c4c5e;
+    --background-fill-primary: rgba(255,255,255,.82);
+    --background-fill-secondary: rgba(241,237,231,.85);
+    --block-background-fill: rgba(255,255,255,.82);
+    --block-border-color: #d8d2e8;
     --block-label-text-color: #ffffff;
-    --block-title-text-color: #ffffff;
-    --input-background-fill: #262633;
-    --input-border-color: #4a4a5e;
-    --input-text-color: #ffffff;
-    --input-placeholder-color: #9a9aad;
+    --block-title-text-color: #1c1c26;
+    --input-background-fill: #ffffff;
+    --input-border-color: #b9b3d6;
+    --input-text-color: #1c1c26;
     --button-secondary-background-fill: #3a3a4e;
     --button-secondary-text-color: #ffffff;
     --button-primary-background-fill: #b3540e;
@@ -23,40 +30,41 @@ body, .gradio-container {
     max-width: 1240px !important;
     padding: clamp(16px, 3vw, 36px) !important;
 }
-/* Every label, heading and piece of text: white */
-.gradio-container, .gradio-container * {
-    color: #ffffff !important;
-}
-.gradio-container input, .gradio-container textarea, .gradio-container select {
-    color: #ffffff !important;
-    background: #262633 !important;
-}
-/* All buttons incl. upload/download areas: white text, dark background */
-button, .gradio-container button,
+/* Labels (Source video, Person 1 reference, downloads): white text on dark pill */
 .gradio-container [data-testid="block-label"],
-.gradio-container .upload-container,
-.gradio-container .file-preview {
+.gradio-container .block label span {
+    background: linear-gradient(90deg, #3b6fe0, #7a4fd0) !important;
+    color: #ffffff !important;
+    padding: 3px 10px !important;
+    border-radius: 999px !important;
+}
+/* All buttons: white text */
+button, .gradio-container button {
     color: #ffffff !important;
 }
 button.primary, .gradio-container button.primary {
-    background: #b3540e !important;
+    background: linear-gradient(90deg, #b3540e, #d97706) !important;
     color: #ffffff !important;
 }
 button.secondary, .gradio-container button.secondary {
-    background: #3a3a4e !important;
+    background: linear-gradient(90deg, #3b6fe0, #7a4fd0) !important;
     color: #ffffff !important;
 }
 #studio-title {
-    border-bottom: 1px solid #3a3a4a;
+    border-bottom: 1px solid #d8d2e8;
     padding-bottom: 14px;
 }
 #studio-title h1 {
-    color: #ffb37a !important;
+    background: linear-gradient(90deg, #3b6fe0, #7a4fd0, #d14f9e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
     letter-spacing: -0.035em;
 }
 #source-panel {
-    border: 1px solid #3a3a4a;
-    background: #1e1e28;
+    border: 1px solid #d8d2e8;
+    background: rgba(255,255,255,.82);
     padding: 14px;
     border-radius: 12px;
+    backdrop-filter: blur(8px);
 }
