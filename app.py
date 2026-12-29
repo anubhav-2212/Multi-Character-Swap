@@ -60,17 +60,19 @@ def preview_frame(video, frame):
     raise gr.Error("This frame is outside the video. Try a smaller number.")
 
 
-def load_sample():
-    cast = json.loads((SAMPLE / "cast.json").read_text(encoding="utf-8"))["cast"]
+def load_sample(sample_dir=SAMPLE):
+    sample = json.loads((sample_dir / "cast.json").read_text(encoding="utf-8"))
+    cast = sample["cast"]
     fields = []
     for person in cast:
         intervals = ", ".join(f"{start}-{end}" for start, end in person["speaks"])
         fields.extend([
-            str(SAMPLE / person["reference"]), person["anchor_frame"],
+            str(sample_dir / person["reference"]), person["anchor_frame"],
             person["face_position"], intervals,
         ])
-    fields.extend([None, 0, 3, "", None, 0, 4, ""])
-    return str(SAMPLE / "source.mp4"), 3, "Original ratio (HD)", *fields
+    for index in range(len(cast), 5):
+        fields.extend([None, 0, index, ""])
+    return str(sample_dir / "source.mp4"), len(cast), sample.get("aspect_ratio", "Original ratio (HD)"), *fields
 
 
 PROVIDER_OPTIONS = {
@@ -79,7 +81,19 @@ PROVIDER_OPTIONS = {
 }
 
 
-def build_app(facefusion, provider, threads, results_directory):
+def build_app(facefusion, provider, threads, results_directory, sample_dir=SAMPLE):
+    def show_sample():
+        if not (sample_dir / "source.mp4").is_file() or not (sample_dir / "cast.json").is_file():
+            raise gr.Error("Sample files are missing. Upload your own video or start the app with --sample-dir.")
+        video, size, ratio, *fields = load_sample(sample_dir)
+        output = sample_dir / "output.mp4"
+        report = sample_dir / "output.report.json"
+        status = "Saved sample output loaded. Use Render video to generate a new result." if output.is_file() else ""
+        return (video, size, ratio, *fields,
+                *(gr.update(visible=index < size) for index in range(3, 5)),
+                str(output) if output.is_file() else None,
+                str(report) if report.is_file() else None, status)
+
     def swap_video(video, cast_size, aspect_choice, mode, speed_choice, *fields, progress=gr.Progress()):
         chosen_provider = PROVIDER_OPTIONS.get(speed_choice, provider)
         if not video:
@@ -190,21 +204,20 @@ def build_app(facefusion, provider, threads, results_directory):
                              outputs=frame_image, api_name="preview_frame")
 
         gr.Markdown(
-            "### How to fill the cast (no AI needed)\n"
-            "**Easiest:** upload the video, choose how many people to swap, upload one "
-            "reference photo per person **in left-to-right order**, then press "
-            "**Auto-fill anchors + speaking**. The app finds each person, picks the "
-            "clearest frame for them, and estimates when they speak.\n\n"
-            "The three values per person, if you ever fill them by hand:\n"
-            "- **Anchor frame** — one frame number where this person is clearly "
-            "visible, face large and facing the camera. Use *Frame to preview* above "
-            "to look at frames. It tells the app *who this person is*. "
-            "Example: at 25fps, frame 250 is the 10-second mark.\n"
-            "- **Face position** — in that anchor frame, count faces from the left, "
-            "starting at 0. Leftmost face = 0, next = 1, and so on.\n"
-            "- **Speaking intervals** — the seconds when this person talks, like "
-            "`0.5-2, 3-4.5`. Lip sync runs only in these seconds. "
-            "Leave blank for a person who never speaks."
+            "### How Auto-fill works\n"
+            "Choose the number of people to swap, then click **Auto-fill anchors + speaking**. "
+            "Add one replacement portrait per target row. Auto-fill estimates the mapping fields "
+            "and leaves your uploaded photos in place.\n\n"
+            "- **Anchor frame** — for new clips the app samples frames about twice per second "
+            "and groups face embeddings by identity. It uses the largest detected face in each "
+            "selected group as that person's anchor.\n"
+            "- **Face position** — the face's zero-based index, counted left to right in that "
+            "specific anchor frame. Use **Show frame** to confirm it.\n"
+            "- **Speaking intervals** — audio energy finds likely speech regions. Mouth "
+            "movement and face visibility help assign each region to a person. Edit the "
+            "estimates for cuts or overlapping dialogue, and leave silent rows blank.\n\n"
+            "**Load sample** fills a reviewed cast mapping. Keep those values for the sample "
+            "render. Try Auto-fill on a new clip to see the estimates."
         )
 
         gr.Markdown("## Cast mapping")
@@ -229,14 +242,14 @@ def build_app(facefusion, provider, threads, results_directory):
             auto_outputs.extend(fields[index * 4 + 1:index * 4 + 4])
         auto_button.click(auto_fill, inputs=[video, cast_size],
                           outputs=auto_outputs, api_name="auto_fill")
-        sample.click(load_sample, outputs=[video, cast_size, aspect_choice, *fields],
-                     api_name="load_sample")
         gr.Markdown("## Export")
         submit = gr.Button("Render video", variant="primary")
         status = gr.Textbox(label="Render status", interactive=False)
         with gr.Row():
             result = gr.File(label="Download swapped video")
             report = gr.File(label="Download render report")
+        sample.click(show_sample, outputs=[video, cast_size, aspect_choice, *fields, *rows[3:],
+                                           result, report, status], api_name="load_sample")
         submit.click(
             swap_video, inputs=[video, cast_size, aspect_choice, mode, speed, *fields],
             outputs=[result, report, status], api_name="render", concurrency_limit=1,
@@ -251,6 +264,7 @@ def main():
     parser.add_argument("--threads", type=int, choices=range(1, 9), default=2, metavar="1–8")
     parser.add_argument("--port", type=int, default=7860)
     parser.add_argument("--output-dir", type=Path, default=PROJECT / "renders")
+    parser.add_argument("--sample-dir", type=Path, default=SAMPLE, help="Folder containing sample source, cast, and optional output.")
     parser.add_argument("--share", action="store_true", help="Create a temporary reviewer link.")
     args = parser.parse_args()
     password = os.environ.get("CHARACTER_SWAP_REVIEW_PASSWORD")
@@ -263,10 +277,11 @@ def main():
             parser.error(f"{program} must be on PATH.")
     directory = args.output_dir.resolve()
     directory.mkdir(parents=True, exist_ok=True)
-    app = build_app(args.facefusion.resolve(), args.provider, args.threads, directory)
+    sample_dir = args.sample_dir.resolve()
+    app = build_app(args.facefusion.resolve(), args.provider, args.threads, directory, sample_dir)
     app.queue().launch(server_name="127.0.0.1", server_port=args.port, share=args.share,
                        auth=("reviewer", password) if args.share else None,
-                       allowed_paths=[str(directory), str(SAMPLE)])
+                       allowed_paths=[str(directory), str(sample_dir)])
 
 
 if __name__ == "__main__":

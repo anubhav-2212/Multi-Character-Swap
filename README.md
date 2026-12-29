@@ -68,6 +68,16 @@ identity's last face position, and if an unmatched face is still near that
 position and only slightly over threshold (+0.18), the swap continues.
 The memory expires after 15 frames so a wrong identity cannot stick.
 
+### Auto-fill anchors and speaking intervals
+
+Choose the cast size and click **Auto-fill anchors + speaking**. Auto-fill fills mapping fields and keeps any reference photos you uploaded.
+
+1. **Anchor frame.** For a new clip, `automap.py` samples frames about twice per second and groups detected face embeddings. It selects the most frequently detected groups, breaking ties by face size, and takes each group's largest detection as the anchor.
+2. **Face position.** Targets are ordered by their median horizontal position across sampled frames. A target's face position is its zero-based left-to-right index within its own anchor frame. Use **Preview a frame for mapping** and **Show frame** to confirm it.
+3. **Speaking intervals.** Audio energy estimates likely speech regions. Mouth movement assigns regions to likely speakers, with face visibility as a fallback. This is a heuristic, so check overlapping dialogue and cuts, edit any incorrect ranges, and leave silent people blank.
+
+**Load sample** fills the prepared cast for a configured demo. Recognized source filenames can use presets in Auto-fill. For a local demo package, pass `--sample-dir path/to/sample`. The folder should contain `source.mp4`, `cast.json`, and the reference images named in that manifest. An optional `output.mp4` loads as a saved result. Click **Render video** to generate a new output.
+
 ### Reference portraits
 
 One portrait per character, exactly one clearly visible face, front-facing
