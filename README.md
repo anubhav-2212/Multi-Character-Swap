@@ -111,14 +111,52 @@ demo clips were checked manually against frames and silence gaps.
 - **Demo videos:** hosted in the submission Google Drive folder with view
   access, each demo bundling source clip, reference images and output.
 
-## Run it
+## Run it (step by step)
+
+Prerequisites: Python 3.10+, git, ffmpeg.
+
+**Step 1 - Clone this repo** (same on Mac and Windows):
 
 ```bash
-# CLI
-python swap.py --source clip.mp4 --cast cast.json --quality fast --provider coreml
+git clone https://github.com/anubhav-2212/Multi-Character-Swap
+cd Multi-Character-Swap
+```
 
-# Local UI
+**Step 2 - Install the FaceFusion engine** (one time):
+
+```bash
+git clone --depth 1 --branch 3.10.1 https://github.com/facefusion/facefusion.git
+cd facefusion
+```
+
+Mac (Apple Silicon, GPU + Neural Engine):
+
+```bash
+python install.py coreml --skip-conda
+cd ..
 python app.py --provider coreml --port 7862
+```
+
+Windows (NVIDIA GPU):
+
+```bash
+python install.py cuda --skip-conda
+cd ..
+python app.py --provider cuda --port 7862
+```
+
+No GPU: replace the provider with `cpu` (works, just slower).
+
+**Step 3 - Open the upload page:** http://127.0.0.1:7862
+`127.0.0.1` is your own laptop, so the app renders on your GPU and your
+video never leaves your machine. Upload the clip, add one reference photo
+per person in left-to-right order, press **Auto-fill anchors + speaking**,
+then **Render**.
+
+CLI alternative:
+
+```bash
+python swap.py --source clip.mp4 --cast cast.json --quality fast --provider coreml
 ```
 
 See `cast.example.json` for the manifest format and `SUBMISSION.md` for the

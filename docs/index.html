@@ -20,13 +20,24 @@ small{color:#aaa}</style></head><body><canvas id="bg"></canvas><main>
 <p>The render engine runs on <b>your own laptop GPU</b> (Apple CoreML on Mac, CUDA on Windows/Linux) — free, private, and far faster than any free cloud tier. No account needed.</p>
 <button onclick="document.getElementById('steps').style.display='block';this.style.display='none'">Get started with character swapping</button>
 <div id="steps" style="display:none">
-<p><b>1.</b> Get the code: <a href="https://github.com/anubhav-2212/Multi-Character-Swap">github.com/anubhav-2212/Multi-Character-Swap</a></p>
-<p><b>2.</b> Start the local app on your laptop:</p>
-<p><code style="background:#15151f;padding:8px 12px;border-radius:8px;display:block">python app.py --provider coreml --port 7862</code></p>
-<p><small>Mac: <b>coreml</b> uses your GPU + Neural Engine. Windows/Linux with NVIDIA: use <b>cuda</b>. No GPU: <b>cpu</b> works, just slower.</small></p>
-<p><b>3.</b> Open the upload page and add your video + reference photos:</p>
+<p><b>Step 1 — Clone the code</b> (same on Mac &amp; Windows):</p>
+<p><code style="background:#15151f;padding:8px 12px;border-radius:8px;display:block;white-space:pre-wrap">git clone https://github.com/anubhav-2212/Multi-Character-Swap
+cd Multi-Character-Swap</code></p>
+<p><b>Step 2 — Install the face-swap engine</b> (one time):</p>
+<p><code style="background:#15151f;padding:8px 12px;border-radius:8px;display:block;white-space:pre-wrap">git clone --depth 1 --branch 3.10.1 https://github.com/facefusion/facefusion.git
+cd facefusion</code></p>
+<p><b>Mac</b> (Apple Silicon, uses your GPU + Neural Engine):</p>
+<p><code style="background:#15151f;padding:8px 12px;border-radius:8px;display:block;white-space:pre-wrap">python install.py coreml --skip-conda
+cd ..
+python app.py --provider coreml --port 7862</code></p>
+<p><b>Windows</b> (NVIDIA GPU):</p>
+<p><code style="background:#15151f;padding:8px 12px;border-radius:8px;display:block;white-space:pre-wrap">python install.py cuda --skip-conda
+cd ..
+python app.py --provider cuda --port 7862</code></p>
+<p><small>No GPU? Use <b>--provider cpu</b> instead — it works, just slower. Python 3.10+ and ffmpeg must be installed first.</small></p>
+<p><b>Step 3 — Open the upload page</b> and add your video + reference photos:</p>
 <button onclick="window.open('http://127.0.0.1:7862','_blank')">Open the character swap app</button>
-<p><small>If the page does not open, the local app is not running yet — finish step 2 first. Your video never leaves your laptop.</small></p>
+<p><small>127.0.0.1 is your own laptop — the app runs on your GPU and your video never leaves your machine. If the page does not open, finish Step 2 first.</small></p>
 </div></div>
 <div class="card"><h2>Code &amp; results</h2><p><a href="https://github.com/anubhav-2212/Multi-Character-Swap">GitHub repository</a> — pipeline, Gradio UI, CLI, Colab notebook and tests.</p><p>5 Hindi demo videos (9:16, ≥720p) with source clips and reference images are in the submission Drive folder. Code, CLI, Gradio UI and Colab notebook are in the GitHub repository.</p></div>
 </main>
