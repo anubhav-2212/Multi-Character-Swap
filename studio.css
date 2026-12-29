@@ -35,3 +35,16 @@ body, .gradio-container {
     padding: 14px;
     border-radius: 12px;
 }
+
+/* All buttons: white text on dark background for contrast */
+button, .gradio-container button {
+    color: #ffffff !important;
+}
+button.primary, .gradio-container button.primary {
+    background: #b3540e !important;
+    color: #ffffff !important;
+}
+button.secondary, .gradio-container button.secondary {
+    background: #4a4a52 !important;
+    color: #ffffff !important;
+}
