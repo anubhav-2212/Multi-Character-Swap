@@ -115,10 +115,40 @@ def main():
             embeddings = np.stack([face.embedding_norm for face in detected])
             distances = np.clip((1.0 - embeddings @ anchors.T) / 2.0, 0.0, 1.0)
 
+            # Temporal hysteresis: when a head turns, the embedding distance
+            # spikes for a few frames and the swap drops, flashing the
+            # original face. Keep the previous identity for a face that is
+            # still near its last position and only slightly over threshold.
+            assignments = assign_faces(distances, plan["match_threshold"])
+            assigned_faces = {f for f, _ in assignments}
+            assigned_ids = {i for _, i in assignments}
+            with self.lock:
+                last = dict(getattr(self, "last_assignments", {}))
+            for face_index, face in enumerate(detected):
+                if face_index in assigned_faces:
+                    continue
+                cx = (face.bounding_box[0] + face.bounding_box[2]) / 2.0
+                cy = (face.bounding_box[1] + face.bounding_box[3]) / 2.0
+                for identity_index, (lx, ly, age) in last.items():
+                    if identity_index in assigned_ids or age > 15:
+                        continue
+                    if abs(cx - lx) < 120 and abs(cy - ly) < 120 and \
+                            distances[face_index][identity_index] < plan["match_threshold"] + 0.18:
+                        assignments.append((face_index, identity_index))
+                        assigned_faces.add(face_index)
+                        assigned_ids.add(identity_index)
+                        break
+            with self.lock:
+                new_last = {i: (v[0], v[1], v[2] + 1) for i, v in last.items() if v[2] < 15}
+                for face_index, identity_index in assignments:
+                    bb = detected[face_index].bounding_box
+                    new_last[identity_index] = ((bb[0] + bb[2]) / 2.0, (bb[1] + bb[3]) / 2.0, 0)
+                self.last_assignments = new_last
+
             active_processors = set(state_manager.get_item("processors") or ())
             output = temp_frame[:, :, :3]
             unswapped = output.copy() if "expression_restorer" in active_processors else None
-            for face_index, identity_index in assign_faces(distances, plan["match_threshold"]):
+            for face_index, identity_index in assignments:
                 _, source_face, portrait = identities[identity_index]
                 target_face = scale_face(detected[face_index], original, output)
                 output = swapper.swap_face(source_face, target_face, portrait, output)
