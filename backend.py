@@ -119,7 +119,7 @@ def main():
             # spikes for a few frames and the swap drops, flashing the
             # original face. Keep the previous identity for a face that is
             # still near its last position and only slightly over threshold.
-            assignments = assign_faces(distances, plan["match_threshold"])
+            assignments = list(assign_faces(distances, plan["match_threshold"]))
             assigned_faces = {f for f, _ in assignments}
             assigned_ids = {i for _, i in assignments}
             with self.lock:
